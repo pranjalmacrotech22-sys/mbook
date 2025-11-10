@@ -64,7 +64,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
     // --- CONFIGURATION & GLOBAL STATE ---
-    const BACKEND_URL = '/api/tally-request';
+    // The port (3000) must match the one in your server.js
+const BACKEND_URL = 'http://localhost:3000/api/tally-request';
     let TALLY_SETTINGS = {};
     let MASTER_LEDGER_LIST = [];
     let MASTER_DEBTORS_LIST = [];

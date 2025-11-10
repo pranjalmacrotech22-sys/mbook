@@ -1,0 +1,1 @@
+{"functions":[{"bundler":"zisi","buildData":{"runtimeAPIVersion":1},"mainFile":"/Users/vishalsingh/Downloads/tally_web_app/netlify/functions/server.js","name":"server","priority":10,"path":"/Users/vishalsingh/Downloads/tally_web_app/.netlify/functions/server.zip","runtime":"js"}],"system":{"arch":"arm64","platform":"darwin"},"timestamp":1762766671231,"version":1}

@@ -1,11 +1,13 @@
-// In netlify/functions/server.js
+// server.js
 
 const express = require('express');
 const axios = require('axios');
 const { parseStringPromise } = require('xml2js');
-const serverless = require('serverless-http');
 const cors = require('cors');
 const { createClient } = require('@supabase/supabase-js');
+
+// 1. Add dotenv to load environment variables from a .env file
+require('dotenv').config();
 
 // Initialize Supabase Admin Client. It uses the secure environment variables.
 const supabase = createClient(
@@ -15,37 +17,20 @@ const supabase = createClient(
 
 const app = express();
 
+// Define the port for your server
+// It will use the PORT from your .env file or default to 3000
+const PORT = process.env.PORT || 3000;
+
 // Middleware
 app.use(cors());
-// IMPORTANT: Keep express.json() for cases where parsing works automatically.
 app.use(express.json());
+
+// Note: The body parsing logic you had for Netlify is generally not needed
+// for a standard Express server, as `express.json()` handles it well.
 
 const router = express.Router();
 
 router.post('/tally-request', async (req, res) => {
-    let requestBody = req.body;
-
-    // --- CORRECTED: RE-INTRODUCING YOUR ROBUST BODY PARSING ---
-    // This handles cases where the body is not automatically parsed by the serverless environment.
-    if (typeof requestBody === 'string' && requestBody.length > 0) {
-        console.log("req.body is a string. Manually parsing it now.");
-        try {
-            requestBody = JSON.parse(requestBody);
-        } catch (e) {
-            console.error("Failed to manually parse string body:", e);
-            return res.status(400).json({ error: 'Invalid JSON format in string body.' });
-        }
-    } else if (Buffer.isBuffer(requestBody)) {
-        console.log("req.body is a Buffer. Manually parsing it now.");
-        try {
-            requestBody = JSON.parse(requestBody.toString());
-        } catch (e) {
-            console.error("Failed to manually parse buffer:", e);
-            return res.status(400).json({ error: 'Invalid JSON format in buffer body.' });
-        }
-    }
-    // --- END CORRECTION ---
-
     // 1. --- AUTHENTICATION ---
     const authHeader = req.headers.authorization;
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
@@ -73,8 +58,7 @@ router.post('/tally-request', async (req, res) => {
     }
     
     const tallyUrl = profile.link;
-    // Now we destructure from the correctly parsed `requestBody`
-    const { xmlBody } = requestBody;
+    const { xmlBody } = req.body;
 
     if (!xmlBody) {
         return res.status(400).json({ error: 'XML Body is required.' });
@@ -107,4 +91,7 @@ router.post('/tally-request', async (req, res) => {
 
 app.use('/api', router);
 
-module.exports.handler = serverless(app);
+// 2. Remove the serverless handler and add app.listen
+app.listen(PORT, () => {
+  console.log(`Server is running successfully on http://localhost:${PORT}`);
+});

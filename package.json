@@ -20,6 +20,7 @@
     "debug": "^4.4.1",
     "delayed-stream": "^1.0.0",
     "depd": "^2.0.0",
+    "dotenv": "^17.2.3",
     "dunder-proto": "^1.0.1",
     "ee-first": "^1.1.1",
     "encodeurl": "^2.0.0",
@@ -95,5 +96,14 @@
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "description": ""
+  "description": "",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pranjalmacrotech22-sys/mbook.git"
+  },
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/pranjalmacrotech22-sys/mbook/issues"
+  },
+  "homepage": "https://github.com/pranjalmacrotech22-sys/mbook#readme"
 }
