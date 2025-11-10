@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>mbook-tally dashboard</title>
+    
+    <!-- Favicon Links - Corrected with root-relative paths for deployment -->
+    <link rel="icon" type="image/x-icon" href="/assets/favicon.ico">
+    
+
+
+    <!-- Main Stylesheet -->
+    <link rel="stylesheet" href="style.css">
+    
+    <!-- Google Fonts for better typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+
+    <!-- Chart.js library for creating graphs -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Supabase Client Library -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    
+    <!-- Tally Importer Script handles PUSHING data -->
+    <script src="tally-importer.js" defer></script>
+    
+    <!-- Script handles dynamic element creation -->
+    <script src="script.js" defer></script>
+</head>
+<body>
+
+    <!-- Decorative Background Element -->
+    <div class="main-background"></div>
+
+    <!-- ============================================= -->
+    <!--      NEW LOGIN PAGE (BASED ON IMAGE)        -->
+    <!-- ============================================= -->
+    <div id="login-page" style="display: none;">
+        <div class="login-wrapper">
+            <!-- Left Side: Illustration -->
+            <div class="login-illustration">
+                <!-- Using a royalty-free illustration that matches the theme -->
+                <img src="/assets/logo.png" alt="Person working at a computer desk">
+            </div>
+
+            <!-- Right Side: Login Form -->
+            <div class="login-container">
+                <h1>M Book</h1>
+                <p>Welcome back! Please sign in to continue.</p>
+                <form id="login-form" novalidate>
+                    <div id="login-error-message" class="error-display" role="alert"></div>
+                    
+                    <div class="input-group">
+                        <label for="login-email">Username or Email</label>
+                        <div class="input-field">
+                            <svg class="input-icon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                            <input type="email" id="login-email" placeholder="Enter your email" required>
+                        </div>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="login-password">Password</label>
+                        <div class="input-field">
+                            <svg class="input-icon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                            <input type="password" id="login-password" placeholder="Enter your password" required>
+                        </div>
+                    </div>
+
+                    <div class="login-options">
+                        <div class="remember-me">
+                            <input type="checkbox" id="remember-me">
+                            <label for="remember-me">Remember me</label>
+                        </div>
+                        <a href="#" class="forgot-password">Forgot your password?</a>
+                    </div>
+                    
+                    <button type="submit" id="login-button">LOGIN</button>
+                </form>
+                <div class="signup-link">
+                    <p>New here? <a href="#">Sign Up</a></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ======================= -->
+    <!--      MODALS             -->
+    <!-- ======================= -->
+
+    <div id="register-modal" class="modal-overlay">
+        <div class="modal-content">
+            <button class="close-btn" title="Close">&times;</button>
+            <h2>Create Your Account</h2>
+            <p>Sign up for a free 3-day trial.</p>
+            <form id="register-form" novalidate>
+                 <div id="register-error-message" class="error-display" role="alert"></div>
+                <input type="email" id="register-email" placeholder="Enter your email" required>
+                <input type="password" id="register-password" placeholder="Create a password (min. 6 characters)" required>
+                <button type="submit" id="register-button">Register</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="settings-modal" class="modal-overlay">
+        <div class="modal-content">
+            <button class="close-btn" title="Close">&times;</button>
+            <h2>Connection Settings</h2>
+            <p>Your account is securely connected to your Tally data.</p>
+            <p class="settings-footer-note">If you are facing connection issues, please refresh the page or contact support.</p>
+        </div>
+    </div>
+    
+    <div id="create-party-modal" class="modal-overlay">
+        <div class="modal-content">
+            <button class="close-btn" title="Close">&times;</button>
+            <h2>Create New Customer</h2>
+            <p>This will create a new ledger under "Sundry Debtors" in Tally.</p>
+            <form id="create-party-form" novalidate>
+                <div id="create-party-message" class="feedback-display" role="alert"></div>
+                <div class="form-group">
+                    <label for="new-party-name">Customer Name</label>
+                    <input type="text" id="new-party-name" placeholder="Enter the new customer's name" required>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" id="save-party-btn">Save to Tally</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="ledger-details-modal" class="modal-overlay">
+        <div class="modal-content large">
+            <button class="close-btn" title="Close">&times;</button>
+            <h2 id="ledger-details-title">Ledger Details</h2>
+            <div class="list-header">
+                <span>Ledger Name</span>
+                <span>Closing Balance</span>
+            </div>
+            <ul id="ledger-details-ul"></ul>
+        </div>
+    </div>
+
+    <div id="voucher-details-modal" class="modal-overlay">
+        <div class="modal-content extra-large">
+            <button class="close-btn" title="Close">&times;</button>
+            <div class="modal-header-container">
+                <h2 id="voucher-details-title">Voucher Details</h2>
+                <div id="voucher-filter-controls" style="display: none;">
+                    <input type="text" id="voucher-search-input" class="filter-input" placeholder="Search vouchers...">
+                    <div class="date-filter-group">
+                        <label for="voucher-from-date">From:</label>
+                        <input type="date" id="voucher-from-date" title="Select a start date">
+                        <label for="voucher-to-date">To:</label>
+                        <input type="date" id="voucher-to-date" title="Select an end date">
+                        <button id="voucher-apply-filter-btn" title="Apply Filter">Apply</button>
+                    </div>
+                </div>
+            </div>
+            <div id="voucher-list-container"></div>
+            <div id="voucher-total-footer" style="display: none;">
+                <span id="voucher-total-label">Total for selected period:</span>
+                <span id="voucher-total-amount"></span>
+            </div>
+        </div>
+    </div>
+
+    <div id="bills-receivable-modal" class="modal-overlay">
+        <div class="modal-content extra-large">
+            <button class="close-btn" title="Close">&times;</button>
+            <div class="modal-header-container">
+                <h2 id="bills-receivable-title">Bills Receivable</h2>
+                <div id="bills-filter-controls">
+                    <input type="text" id="bill-search-input" class="filter-input" placeholder="Search by party or bill reference...">
+                    <div class="date-filter-group">
+                        <label for="bill-from-date">From:</label>
+                        <input type="date" id="bill-from-date" title="Select a start date">
+                        <label for="bill-to-date">To:</label>
+                        <input type="date" id="bill-to-date" title="Select an end date">
+                        <button id="bill-filter-btn" title="Apply Filter">Apply</button>
+                    </div>
+                </div>
+            </div>
+            <div id="bills-list-container">
+                <div class="bills-table-header party-summary-header">
+                    <span>Party Name</span>
+                    <span>Total Pending</span>
+                    <span>Total Overdue</span>
+                </div>
+                <div id="bills-receivable-container"></div>
+            </div>
+            <div id="bills-total-footer">
+                <span id="bills-total-label">Grand Total:</span>
+                <span id="bills-total-amount"></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ======================= -->
+    <!--   APP CONTAINER         -->
+    <!-- ======================= -->
+    <div class="app-container" style="display: none;">
+        <header>
+            <div class="header-left">
+                <div class="header-title-container">
+                    <h1>M Book</h1>
+                    <div class="company-details">
+                        <select id="company-selector" class="company-selector-dropdown" title="Select Company"></select>
+                    </div>
+                </div>
+            </div>
+            <div class="header-actions">
+                <div id="header-date-filters">
+                    <label for="from-date">From:</label>
+                    <input type="date" id="from-date" title="Select a start date">
+                    <label for="to-date">To:</label>
+                    <input type="date" id="to-date" title="Select an end date">
+                    <button id="apply-date-btn" title="Apply Date Changes">Apply</button>
+                </div>
+                
+                <a href="sales-order.html" id="add-order-btn" class="header-button" title="Create New Sales Order">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="12" y1="5" x2="12" y2="19"></line>
+                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                    </svg>
+                </a>
+
+                <button id="refresh-btn" title="Refresh Data">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+                </button>
+                <button id="settings-btn" title="Settings">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06-.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+                </button>
+                <button id="logout-btn" title="Logout">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                        <polyline points="16 17 21 12 16 7"></polyline>
+                        <line x1="21" y1="12" x2="9" y2="12"></line>
+                    </svg>
+                </button>
+            </div>
+        </header>
+
+        <main id="dashboard-content">
+            <div id="loader" class="state-indicator">
+                <div class="spinner"></div>
+                <p>Connecting to Server...</p>
+            </div>
+            
+            <div id="progress-overlay" class="state-indicator" style="display: none;">
+                <div class="progress-container">
+                    <p id="progress-text">Fetching Financial Data... 0%</p>
+                    <div class="progress-bar-background">
+                        <div id="progress-bar" class="progress-bar-foreground"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="error-message" class="state-indicator" style="display: none;" role="alert"></div>
+            <div id="dashboard-data" style="display: none;">
+                <section id="summary-cards"></section>
+                
+                <div id="periodic-summary-grid">
+                    <section class="dashboard-section">
+                        <h2>Sales</h2>
+                        <table class="periodic-table" id="sales-periodic-table">
+                            <thead><tr><th>Particulars</th><th>Amount</th></tr></thead>
+                            <tbody>
+                                <tr><td>Today</td><td data-period="today">--</td></tr>
+                                <tr><td>Yesterday</td><td data-period="yesterday">--</td></tr>
+                                <tr><td>This Week</td><td data-period="week">--</td></tr>
+                                <tr><td>This Month</td><td data-period="month">--</td></tr>
+                                <tr><td>This Quarter</td><td data-period="quarter">--</td></tr>
+                                <tr><td>This Year</td><td data-period="year">--</td></tr>
+                            </tbody>
+                        </table>
+                    </section>
+                    <section class="dashboard-section">
+                        <h2>Receipt</h2>
+                        <table class="periodic-table" id="receipt-periodic-table">
+                            <thead><tr><th>Particulars</th><th>Amount</th></tr></thead>
+                            <tbody>
+                                <tr><td>Today</td><td data-period="today">--</td></tr>
+                                <tr><td>Yesterday</td><td data-period="yesterday">--</td></tr>
+                                <tr><td>This Week</td><td data-period="week">--</td></tr>
+                                <tr><td>This Month</td><td data-period="month">--</td></tr>
+                                <tr><td>This Quarter</td><td data-period="quarter">--</td></tr>
+                                <tr><td>This Year</td><td data-period="year">--</td></tr>
+                            </tbody>
+                        </table>
+                    </section>
+                </div>
+
+                <div class="list-grid">
+                    <section class="dashboard-section">
+                        <div class="dashboard-section-header">
+                            <h2>Sundry Debtors</h2>
+                            <button class="search-toggle-btn" title="Search Debtors"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg></button>
+                        </div>
+                        <div class="filter-container"><input type="text" id="debtors-filter-input" class="filter-input" placeholder="Search debtors..."></div>
+                        <div class="list-header"><span>Name</span><span>Amount</span></div>
+                        <ul id="debtors-ul"></ul>
+                    </section>
+                    
+                    <section class="dashboard-section">
+                        <div class="dashboard-section-header">
+                            <h2>Sundry Creditors</h2>
+                            <button class="search-toggle-btn" title="Search Creditors"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg></button>
+                        </div>
+                        <div class="filter-container"><input type="text" id="creditors-filter-input" class="filter-input" placeholder="Search creditors..."></div>
+                        <div class="list-header"><span>Name</span><span>Amount</span></div>
+                        <ul id="creditors-ul"></ul>
+                    </section>
+                    
+                    <section class="dashboard-section">
+                        <div class="dashboard-section-header">
+                            <h2>Bank Accounts</h2>
+                            <button class="search-toggle-btn" title="Search Bank Accounts"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg></button>
+                        </div>
+                        <div class="filter-container"><input type="text" id="bank-filter-input" class="filter-input" placeholder="Search bank accounts..."></div>
+                        <div class="list-header"><span>Bank Name</span><span>Balance</span></div>
+                        <ul id="bank-ul"></ul>
+                    </section>
+                    <section class="dashboard-section">
+                        <div class="dashboard-section-header">
+                            <h2>Group Balance Summary</h2>
+                            <button class="search-toggle-btn" title="Search Groups"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg></button>
+                        </div>
+                        <div class="filter-container"><input type="text" id="group-filter-input" class="filter-input" placeholder="Search groups..."></div>
+                        <div class="list-header"><span>Group Name</span><span>Total Balance</span></div>
+                        <ul id="group-balance-ul"></ul>
+                    </section>
+                    <section class="dashboard-section">
+                        <div class="dashboard-section-header">
+                            <h2>All Ledgers</h2>
+                            <button class="search-toggle-btn" title="Search Ledgers"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg></button>
+                        </div>
+                        <div class="filter-container"><input type="text" id="ledger-filter-input" class="filter-input" placeholder="Search ledgers..."></div>
+                        <div class="list-header"><span>Ledger Name</span><span>Balance</span></div>
+                        <ul id="all-ledgers-ul"></ul>
+                    </section>
+                    <section class="dashboard-section">
+                        <div class="dashboard-section-header">
+                             <h2>Stock Item Details</h2>
+                            <button class="search-toggle-btn" title="Search Stock Items"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg></button>
+                        </div>
+                        <div class="filter-container"><input type="text" id="stock-filter-input" class="filter-input" placeholder="Search stock items..."></div>
+                        <div class="list-header three-column"><span>Item Name</span><span>Closing Qty</span><span>Closing Value</span></div>
+                        <ul id="stock-items-ul" class="three-column"></ul>
+                    </section>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <style>
+        /* =================================== */
+        /*      CSS FOR THE NEW LOGIN PAGE     */
+        /* =================================== */
+        #login-page {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            background-color: #f0f2f5;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        .login-wrapper {
+            display: flex;
+            width: 100%;
+            max-width: 1000px;
+            background-color: #fff;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            margin: 20px;
+        }
+
+        .login-illustration {
+            flex: 1;
+            padding: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #f8f9fa;
+        }
+
+        .login-illustration img {
+            max-width: 100%;
+            height: auto;
+        }
+
+        .login-container {
+            flex: 1;
+            padding: 50px 40px;
+            background: linear-gradient(135deg, #7057e8, #a369f1);
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        
+        .login-container h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .login-container p {
+            margin-bottom: 30px;
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        #login-form {
+            width: 100%;
+        }
+
+        #login-form .input-group {
+            margin-bottom: 20px;
+        }
+
+        #login-form .input-group label {
+            display: block;
+            font-size: 0.9rem;
+            margin-bottom: 8px;
+            color: rgba(255, 255, 255, 0.9);
+        }
+
+        .input-field {
+            position: relative;
+        }
+
+        .input-icon {
+            position: absolute;
+            top: 50%;
+            left: 15px;
+            transform: translateY(-50%);
+            color: #ccc;
+            z-index: 1;
+        }
+
+        #login-form .input-group input {
+            width: 100%;
+            padding: 12px 15px 12px 45px;
+            border: 1px solid transparent;
+            border-radius: 8px;
+            background-color: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        #login-form .input-group input::placeholder {
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        #login-form .input-group input:focus {
+            outline: none;
+            background-color: rgba(255, 255, 255, 0.2);
+            border-color: #FFC107;
+            box-shadow: 0 0 0 3px rgba(255, 193, 7, 0.3);
+        }
+        
+        .login-options {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            font-size: 0.85rem;
+        }
+
+        .remember-me {
+            display: flex;
+            align-items: center;
+        }
+
+        .remember-me input {
+            margin-right: 8px;
+        }
+        
+        .login-options a {
+            color: #FFC107;
+            text-decoration: none;
+            transition: color 0.3s ease;
+        }
+
+        .login-options a:hover {
+            color: #fff;
+        }
+        
+        #login-button {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 8px;
+            background-color: #FFC107;
+            color: #333;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: block; /* Ensures it takes full width */
+        }
+
+        #login-button:hover {
+            background-color: #ffca2c;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .signup-link {
+            text-align: center;
+            margin-top: 25px;
+            font-size: 0.9rem;
+        }
+
+        .signup-link p {
+            margin: 0;
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        .signup-link a {
+            color: #FFC107;
+            font-weight: 600;
+            text-decoration: none;
+        }
+        
+        #login-error-message.error-display.visible {
+            background-color: #ff4d4d;
+            color: white;
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            text-align: center;
+            display: block !important;
+        }
+
+        @media (max-width: 992px) {
+            .login-illustration {
+                display: none;
+            }
+            .login-wrapper {
+                flex-direction: column;
+                max-width: 450px;
+            }
+            .login-container {
+                border-radius: 20px;
+            }
+        }
+
+        /* =================================== */
+        /*      OTHER UTILITY STYLES           */
+        /* =================================== */
+        .visually-hidden{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);border:0}
+        .settings-display { margin: 1.5rem 0; }
+        .url-display-box {
+            display: block;
+            background-color: #f0f2f5;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            padding: 0.75rem;
+            margin-top: 0.5rem;
+            word-wrap: break-word;
+            font-family: monospace;
+            color: #4b5563;
+        }
+        .settings-footer-note {
+            font-size: 0.85rem;
+            color: #6b7280;
+            text-align: center;
+            margin-top: 1rem;
+        }
+        .header-actions a.header-button {
+            background: var(--success);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all var(--transition-speed);
+            text-decoration: none;
+        }
+        .header-actions a.header-button:hover {
+            background: #059669; /* Darker green */
+            border-color: white;
+            transform: translateY(-3px) scale(1.1);
+            box-shadow: var(--shadow-md);
+        }
+    </style>
+</body>
+</html>

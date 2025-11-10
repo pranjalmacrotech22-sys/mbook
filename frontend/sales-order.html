@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Sales Order - mbook-tally</title>
+    
+    <link rel="icon" type="image/x-icon" href="/assets/favicon.ico">
+
+    
+    <!-- Main stylesheet for consistency -->
+    <link rel="stylesheet" href="style.css">
+    <!-- Page-specific stylesheet -->
+    <link rel="stylesheet" href="sales-order.css">
+    
+    <!-- Supabase Client Library (for user info) -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    
+    <!-- Tally Importer Script (Handles PUSHING data) -->
+    <script src="tally-importer.js" defer></script>
+    
+    <!-- Page-specific script -->
+    <script src="sales-order.js" defer></script>
+</head>
+<body>
+
+    <!-- Decorative Background Element -->
+    <div class="main-background"></div>
+
+    <!-- App Container -->
+    <div class="app-container">
+        <header class="so-header">
+            <div class="header-left">
+                <h1>Create Sales Order</h1>
+            
+            </div>
+             <div class="header-actions">
+                <a href="index.html" id="back-to-dash-btn" title="Back to Dashboard">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+                    <span>Dashboard</span>
+                </a>
+            </div>
+        </header>
+
+        <main id="sales-order-content">
+            <form id="sales-order-form" novalidate>
+                <!-- Feedback message area -->
+                <div id="so-feedback-message" class="feedback-display" role="alert"></div>
+
+                <div class="page-layout-grid">
+                    <!-- Left Column: Customer & Final Details -->
+                    <div class="form-details-column">
+                        <section class="form-section card">
+                            <h2 class="section-title">1. Customer &amp; Order Details</h2>
+                            <div class="form-grid-so">
+                                <div class="form-group">
+                                    <label for="so-date">Order Date</label>
+                                    <input type="date" id="so-date" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="so-reference">SO Number / Reference</label>
+                                    <input type="text" id="so-reference" placeholder="e.g., SO-001" required>
+                                </div>
+                                 <div class="form-group span-2">
+                                    <label for="party-name">Customer / Party Name</label>
+                                     <input type="text" id="party-name" list="party-list" placeholder="Select or type customer name" required>
+                                     <datalist id="party-list"></datalist>
+                                </div>
+                                <div class="form-group">
+                                    <label for="buyer-name-override">Buyer Name (if different)</label>
+                                    <input type="text" id="buyer-name-override" placeholder="Optional: Override party name">
+                                </div>
+                                <div class="form-group">
+                                    <label for="party-state">Place of Supply (State)</label>
+                                    <input type="text" id="party-state" placeholder="e.g., Maharashtra" required>
+                                </div>
+                                 <div class="form-group span-2">
+                                    <label for="party-address">Billing Address</label>
+                                    <textarea id="party-address" rows="3" placeholder="Enter billing address"></textarea>
+                                </div>
+                            </div>
+                        </section>
+                        <section class="form-section card">
+                            <h2 class="section-title">3. Final Details</h2>
+                             <div class="form-grid-so">
+                                <div class="form-group">
+                                    <label for="gross-discount">Discount Amount</label>
+                                    <input type="number" id="gross-discount" placeholder="0.00" step="any" min="0">
+                                </div>
+                                 <div class="form-group span-2">
+                                    <label for="so-narration">Narration / Notes</label>
+                                    <textarea id="so-narration" rows="2" placeholder="Optional: Add any notes for this order"></textarea>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
+
+                    <!-- Right Column: Item Details -->
+                    <div class="form-items-column">
+                        <section class="form-section card">
+                            <h2 class="section-title">2. Inventory Items</h2>
+                            
+                            <div class="item-table-header">
+                                <span>Item Name</span>
+                                <span>Qty</span>
+                                <span>Rate</span>
+                                <span>GST%</span>
+                                <span>Amount</span>
+                                <span></span> <!-- Action column -->
+                            </div>
+
+                            <div id="item-entry-container">
+                                <!-- Item rows will be dynamically added here -->
+                            </div>
+                            <div class="item-actions">
+                                <button type="button" id="add-item-row-btn" class="secondary-btn">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                                    Add Item
+                                </button>
+                            </div>
+                        </section>
+                    </div>
+                </div>
+
+                <!-- Footer & Submission -->
+                <footer class="form-footer">
+                    <div class="summary-total">
+                        <span>Grand Total:</span>
+                        <strong id="so-grand-total">₹ 0.00</strong>
+                    </div>
+                    <button type="submit" id="save-so-btn">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
+                        Save to Tally
+                    </button>
+                </footer>
+            </form>
+            
+            <datalist id="stock-item-list"></datalist>
+        </main>
+    </div>
+</body>
+</html>

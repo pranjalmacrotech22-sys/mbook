@@ -1,0 +1,13 @@
+# netlify.toml - In your project root
+
+[build]
+  # The folder with your frontend files that you've already deployed
+  publish = "frontend"
+  # The folder where Netlify will find and build your backend function
+  functions = "netlify/functions"
+
+# This rule is essential for your backend to work
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/server/:splat"
+  status = 200
